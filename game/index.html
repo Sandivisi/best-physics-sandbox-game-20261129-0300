@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Grainfall — Kotak Pasir Fisika</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0b0f16; color: #e8ecf1;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { width: 1280px; margin: 0 auto; padding: 10px 16px 14px; }
+  header { display: flex; align-items: baseline; gap: 14px; padding: 2px 0 8px; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: 1px; color: #ffd166; }
+  header h1 span { color: #7fb7ff; }
+  header p { margin: 0; font-size: 13px; color: #9fb0c3; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start;
+    background: #141a24; border: 1px solid #263142; border-radius: 10px; padding: 8px 10px; }
+  .group { display: flex; flex-direction: column; gap: 5px; }
+  .group-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #8fa1b5; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tool-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+    background: #1f2836; color: #e8ecf1; border: 1px solid #334155; border-radius: 7px;
+    font-size: 13px; cursor: pointer; }
+  .tool-btn:hover { background: #2a3648; }
+  .tool-btn.active { background: #ffd166; color: #1a1405; border-color: #ffd166; font-weight: 700; }
+  .tool-btn.preset-btn { background: #17324a; border-color: #2b5878; }
+  .tool-btn.preset-btn:hover { background: #1e4260; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  .stats { display: flex; gap: 16px; padding: 8px 2px; font-size: 13px; color: #c7d2df; flex-wrap: wrap; }
+  .stats b { color: #ffd166; }
+  .stage { position: relative; width: 1200px; margin: 0 auto; }
+  #game { display: block; width: 1200px; height: 672px; background: #0e1626;
+    border: 1px solid #263142; border-radius: 8px; touch-action: none; cursor: crosshair; }
+  #pause-banner, #blast-hint { display: none; position: absolute; left: 50%; top: 14px;
+    transform: translateX(-50%); background: rgba(10, 14, 22, 0.85); border: 1px solid #ffd166;
+    color: #ffd166; padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: 700; }
+  .missions { display: flex; gap: 10px; margin-top: 10px; }
+  .mission { flex: 1; background: #141a24; border: 1px solid #263142; border-radius: 8px;
+    padding: 8px 10px; font-size: 13px; }
+  .mission.done { border-color: #4caf50; background: #14261a; }
+  .mission-name { font-weight: 700; color: #ffd166; }
+  .mission.done .mission-name { color: #7ee2a0; }
+  .mission-hint { display: block; color: #9fb0c3; font-size: 12px; margin: 2px 0 6px; }
+  .mission-bar { display: block; height: 7px; background: #232d3d; border-radius: 4px; overflow: hidden; }
+  .mission-fill { display: block; height: 100%; width: 0%; background: #4caf50; }
+  .mission-count { float: right; color: #c7d2df; font-size: 12px; margin-top: 3px; }
+  footer { margin-top: 10px; font-size: 12px; color: #8fa1b5; line-height: 1.6; }
+  footer kbd { background: #1f2836; border: 1px solid #334155; border-radius: 4px; padding: 0 5px; font-size: 11px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>GRAINFALL <span>— Kotak Pasir Fisika</span></h1>
+    <p>Bangun, bakar, banjiri, dan ledakkan. Pasir jatuh, air mengalir, api membakar kayu.</p>
+  </header>
+
+  <div class="toolbar">
+    <div class="group">
+      <span class="group-label">Material — klik &amp; seret di kanvas</span>
+      <div class="row" id="materials"></div>
+    </div>
+    <div class="group">
+      <span class="group-label">Ukuran kuas</span>
+      <div class="row" id="brushes"></div>
+    </div>
+    <div class="group">
+      <span class="group-label">Alat</span>
+      <div class="row">
+        <button class="tool-btn" id="btn-pause">⏸ Jeda</button>
+        <button class="tool-btn" id="btn-gravity">Gravitasi: Bawah ↓</button>
+        <button class="tool-btn" id="btn-wind">Angin: Tenang</button>
+        <button class="tool-btn" id="btn-blast">💥 Ledak</button>
+        <button class="tool-btn" id="btn-clear">Bersihkan</button>
+        <button class="tool-btn" id="btn-mute">Suara: Nyala</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="group-label">Bangunan siap pakai — lalu robohkan</span>
+      <div class="row" id="presets"></div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <span id="stat-score"><b>Skor 0</b></span>
+    <span id="stat-sand">Pasir 0</span>
+    <span id="stat-water">Air 0</span>
+    <span id="stat-fire">Api 0</span>
+    <span id="stat-wood">Kayu 0</span>
+    <span id="stat-brush">Kuas: Sedang</span>
+  </div>
+
+  <div class="stage">
+    <canvas id="game" width="1200" height="672" aria-label="Grainfall: kotak pasir fisika — pasir, air, api, kayu, logam dan batu"></canvas>
+    <div id="pause-banner">JEDA — tekan Spasi untuk lanjut</div>
+    <div id="blast-hint">MODE LEDAK — klik di kanvas untuk meledakkan!</div>
+  </div>
+
+  <div class="missions" id="missions"></div>
+
+  <footer>
+    Cara main: pilih material lalu seret mouse di kanvas. <kbd>1</kbd>–<kbd>6</kbd> ganti material,
+    <kbd>E</kbd> penghapus, <kbd>B</kbd> ukuran kuas, <kbd>Spasi</kbd> jeda, <kbd>G</kbd> balik gravitasi,
+    <kbd>W</kbd> putar angin, <kbd>X</kbd> mode ledak, <kbd>C</kbd> bersihkan. Api membakar kayu menjadi abu;
+    air memadamkan api; pasir tenggelam menembus air. Selesaikan tiga misi untuk skor bonus.
+  </footer>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
